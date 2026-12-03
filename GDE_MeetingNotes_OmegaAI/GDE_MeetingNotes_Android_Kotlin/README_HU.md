@@ -2,7 +2,7 @@
 
 **Kiadás:** 2026-11-16 • 1.0.0 / Android-minimum 8.0 (API 26)  
 **Kapcsolódó rendszer:** GDE MeetingNotes .NET 10 API + OmegaAI egykulcsos kiadás / HTML5 UI3.  
-**Státusz:** Kotlin forrás és statikus ellenőrzés készült. Az Android APK nem lett lefordítva: a jelen feladatkörnyezetben nincs Android SDK/Gradle és a szükséges csomagok hálózati letöltése sikertelen.
+**Státusz (2026-12-03):** Android debug APK fordítása, 2/2 emulátoros instrumentáció és 1/1 valódi backend integráció sikeres. A fájlkezelőből indított kézi megosztás és a teljes AI-inferencia még külön igazolandó.
 
 ## 1. Mit tud?
 
@@ -72,18 +72,58 @@ A projekt tartalmazza a `.github/workflows/android-apk.yml` fájlt. Ha a projekt
 
 Az API-k meghatározása: a feltöltött `GDE_MeetingNotes_OmegaAI_EGYKULCS_FORRASCsomag_2026-11-16.zip` `Controllers/*.cs` fájljai. A **beszélőprofilok 404 hibáját** az Android felület sem tudja önmagában kijavítani, ha a szükséges Python/OmegaAI route hiányzik a ténylegesen futó kiszolgálóból.
 
-## 8. Ellenőrzési státusz
 
-Ellenőrizve: Kotlin/JVM szervercím-logika 6 tesztje, Kotlin források nyelvi/type-checkje lokális Android API-stubokkal, Gradle/Manifest/projektfájlok statikus ellenőrzése. **Nem ellenőrzött:** valódi Android SDK-fordítás, APK létrehozás, emulátor- vagy telefonos futtatás, végponttól végpontig élő szerverteszt. Ezeket sikeres APK-build és telepítés után kell igazolni.
+## 8. M01 – Hangfájl fogadása az Android Megosztás menüből
 
-## M01 – Hangfájl fogadása Android Megosztás menüből
-A fájlkezelőben egy MP3/M4A/WAV hangfájl Megosztás menüjéből válaszd a GDE MeetingNotes alkalmazást. A kliens a content URI-t és szolgáltatói metaadatokat használja; nem kér teljes tárhely-hozzáférést. Bejelentkezés szükséges, utána a fájlnév, méret és MIME előnézete látható. A felhasználó szerkesztheti a címet és a kezdési időt, majd külön jóváhagyhatja vagy megszakíthatja a meglévő streamelt feltöltést. Az Android médiaparsere ellenőrzi a hangsávot; a jelenlegi szerver 100 MiB-os korlátját nem szabad túllépni.
-A megosztás indításkor és futó Activity esetén is fogadható; újrainduló Activity esetén az URI jogosultsága újraellenőrzött, lejárt jogosultságnál új megosztás szükséges. Feltöltés újralétrehozáskor nem ismétlődik automatikusan. A hálózati hiba után ellenőrizd a szerveres listát, mielőtt újból jóváhagyod.
-Módosított: AndroidManifest.xml, MainActivity.kt; új: SharedAudioHandler.kt és a repository gyökérszintű Android build workflow-ja.
+**Beadandó:** Mobilalkalmazás-fejlesztés / M01. A fájlkezelőben egy MP3/M4A/WAV hangfájl Megosztás menüjéből válaszd a GDE MeetingNotes alkalmazást. Bejelentkezés után a fájlnév, méret és MIME előnézete látható. Szerkeszthető a megbeszélés címe és kezdési ideje, majd külön jóváhagyható vagy megszakítható a streamelt feltöltés. Az alkalmazás nem kér teljes tárhelyengedélyt, és nem indít feltöltést jóváhagyás nélkül.
 
-### Kötelező manuális teszt
-1. Fájlkezelőben kis MP3 vagy M4A megosztása: előnézet, jóváhagyás, 202/azonosító.
-2. Nem hangfájl: a Megosztás menü nem ajánlja fel az appot; explicit hibás intent esetén elutasítás, nulla feltöltés.
-3. Mégse vagy vissza: nem indul POST, az alkalmazás stabil marad.
-További vizsgálatok: futó és leállított app, belépés előtti megosztás, képernyőforgatás, elveszett URI-hozzáférés, hibás/üres állomány, hálózati hiba, dupla kattintás.
-A valódi eszközös/emulátoros teszt és a build eredménye külön igazolandó. A gyökér .github/workflows/android-apk.yml az Android projekt megfelelő alkönyvtárában futtatja a Gradle buildet.
+A megosztás indításkor és futó felső Activity esetén is fogadható. Újralétrehozáskor az URI hozzáférését ismét ellenőrzi; feltöltést automatikusan nem ismétel. Lejárt URI-jogosultság esetén oszd meg ismét a fájlt. Hálózati hiba után újrapróba előtt ellenőrizd a szerver listáját. A jelenlegi felső mérethatár 100 MiB; a MIME audio/*, a kiterjesztés és a hangsáv egyaránt ellenőrzött.
+
+### Első futtatás a beadandó branchéről
+
+```powershell
+git clone --branch integration/w01-m01 https://github.com/Trescu/web_mobil_projekt.git
+cd web_mobil_projekt
+```
+
+1. Indítsd a két szolgáltatást a [közös backend indítási útmutató](../../integration/README_HU.md) szerint. Ha nem állnak rendelkezésre AI-modellek, az API-fogadás és az állapot ellenőrizhető, de nem várható kész átirat.
+2. Nyisd meg Android Studio-ban a `GDE_MeetingNotes_OmegaAI/GDE_MeetingNotes_Android_Kotlin` könyvtárat. Platform 35, Build-tools 35.0.0, JDK 17, Gradle 8.9, AGP 8.7.3, Kotlin 2.0.21 szükséges.
+3. Gradle Sync; indíts Android 15 (API 35) emulátort, majd Run, vagy a projekt könyvtárából:
+
+```powershell
+gradle --no-daemon :app:assembleDebug
+adb install -r .\app\build\outputs\apk\debug\app-debug.apk
+```
+
+A debug APK a [sikeres GitHub Actions build](https://github.com/Trescu/web_mobil_projekt/actions/runs/47126980180) **Artifacts** részéből is letölthető. A CI workflow a repository gyökerében található.
+4. Emulátorban a .NET API-cím `http://10.0.2.2:5200`. Telefon esetén az API-t a saját megbízható LAN-on elérhetővé kell tenni (lásd a 3. fejezetet); éles rendszerhez HTTPS.
+5. Ellenőrizd a kapcsolatot, majd a fájlkezelőből ossz meg egy kis hangfájlt. A jóváhagyás utáni 202/azonosító a fogadást, nem a teljes feldolgozást igazolja.
+
+### Automatizált ellenőrzések
+
+Az előkészített, futó API 35 emulátor mellett, az Android projektkönyvtárból:
+
+```powershell
+gradle --no-daemon :app:connectedDebugAndroidTest
+```
+
+A két alapteszt a MockWebServerrel fut. A közös branchben található harmadik teszt, `realBackendShare`, normál futásban feltételesen kihagyott; valódi, elkülönített backendre az alábbi célzott futtatás aktiválja (a közös indítási útmutató szerinti tesztfiókkal és API-val):
+
+```powershell
+gradle --no-daemon :app:connectedDebugAndroidTest '-Pandroid.testInstrumentationRunnerArguments.class=hu.omegacode.meetingnotes.M01ShareTest#realBackendShare'
+```
+
+A teszteredmények helye: `app/build/outputs/androidTest-results/`. A [Mock API teszt](https://github.com/Trescu/web_mobil_projekt/actions/runs/47126980214) 2/2 sikeres; az [integrációs teszt](https://github.com/Trescu/web_mobil_projekt/actions/runs/47129928013) Android jobja 1/1 sikeres. A tényleges .NET/Python szerver elfogadta az MP3-at, pontosan egy feldolgozás jött létre, az állapot visszaolvasható.
+
+### Kötelező manuális ellenőrzés
+
+1. Kis MP3/M4A megosztása tényleges Android fájlkezelőből: előnézet, jóváhagyás, új feldolgozás.
+2. Nem hangfájl: a rendszer nem ajánlja fel az appot, hibás explicit intent esetén elutasítás.
+3. Mégse vagy vissza: nincs új szerverfeladat, a kliens stabil.
+
+A közvetlen ACTION_SEND instrumentáció nem azonos a rendszer megosztási menüjének kézi demonstrációjával. További eszközvizsgálatok és a manuális próba eredménye a jegyzőkönyvben rögzítendő. A leadási képernyőképeket vagy rövid funkcióbemutatót és négy egyéni Elevator Speech videót külön kell elkészíteni.
+
+### Leadási dokumentáció
+
+- [Fejlesztői dokumentáció – M01](docs/FEJLESZTOI_DOKUMENTACIO_M01.md)
+- [Tesztelési jegyzőkönyv – M01](docs/TESZTELESI_JEGYZOKONYV_M01.md)
