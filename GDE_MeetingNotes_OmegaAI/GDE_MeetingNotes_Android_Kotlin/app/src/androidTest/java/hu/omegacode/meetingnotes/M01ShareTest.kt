@@ -135,4 +135,64 @@ class M01ShareTest {
             }
         } finally {server.shutdown();resolver.delete(uri,null,null)}
     }
+
+    @Test fun realBackendShare() {
+        // Only opt in from the integration workflow; ordinary mock tests remain self-contained.
+        org.junit.Assume.assumeTrue(
+            androidx.test.platform.app.InstrumentationRegistry.getArguments().getString("class")?.contains("realBackendShare") == true
+        )
+        val baseUrl = "http://10.0.2.2:5200"
+        val email = "one@example.test"
+        val password = "IntegrationTest-2026!"
+        val verifier = ApiClient(baseUrl)
+        verifier.postJson("/auth/login", org.json.JSONObject().put("email",email).put("password",password))
+        verifier.clearCsrf()
+        fun ids(): Set<String> {
+            val rows = verifier.get("/meetings").arr()
+            return (0 until rows.length()).map { rows.getJSONObject(it).getString("id") }.toSet()
+        }
+        val before = ids()
+        val bytes = mp3()
+        val uri = audio(bytes,"mp3","audio/mpeg")
+        try {
+            repeat(3) { cycle ->
+                ActivityScenario.launch<MainActivity>(share(uri,"audio/mpeg")).use { scenario ->
+                    waitText(scenario,"Megosztott hangfájl várakozik")
+                    scenario.onActivity { a ->
+                        val fields=all(a.window.decorView).filterIsInstance<EditText>().filter{it.isShown}
+                        fields[0].setText(baseUrl)
+                        fields[1].setText(email); fields[2].setText(password)
+                    }
+                    click(scenario,"Belépés")
+                    waitText(scenario,"Feltöltés jóváhagyása")
+                    waitText(scenario,"Típus: audio/")
+                    assertEquals(before,ids())
+                    if (cycle < 2) {
+                        if (cycle == 0) scenario.onActivity { it.onBackPressed() } else click(scenario,"Mégse")
+                        waitText(scenario,"Feldolgozott megbeszélések")
+                        assertEquals(before,ids())
+                    } else {
+                        scenario.onActivity { a ->
+                            val views=all(a.window.decorView)
+                            val fields=views.filterIsInstance<EditText>().filter{it.isShown}
+                            fields[0].setText("M01 real shared MP3")
+                            fields[1].setText("2026-12-03T09:00:00+01:00")
+                            views.filterIsInstance<android.widget.CheckBox>().forEach { it.isChecked=false }
+                        }
+                        click(scenario,"Feltöltés jóváhagyása")
+                        waitText(scenario,"Állapot frissítése")
+                        val added = ids() - before
+                        assertEquals(1,added.size)
+                        val job = verifier.get("/meetings/"+added.single()).obj()
+                        assertEquals("M01 real shared MP3",job.getString("title"))
+                        assertEquals("2026-12-03T09:00:00+01:00",job.getString("started_at"))
+                        assertEquals(bytes.size,job.getInt("bytes"))
+                        assertTrue(job.getString("original_filename").endsWith(".mp3"))
+                        assertTrue(job.getString("status") in setOf("queued","running","completed","failed"))
+                    }
+                }
+            }
+            println("PASS M01: real login, CSRF, no uploads on cancel, exactly one upload, actual OmegaAI stored bytes, title/date, real job status.")
+        } finally { resolver.delete(uri,null,null) }
+    }
 }

@@ -15,3 +15,14 @@ Ha az összesítés hibázik az OmegaAI v1.7-ben, válaszd a hibás megbeszélé
 - Beszélőprofiloknál a `Not Found` / `HTTP 404` hibára pontosabb magyarázat jelenik meg. **Ha a háttérben futó Python OmegaAI vagy a .NET API nem tartalmazza a `/v1/persons` illetve `/api/people` végpontot, azt kizárólag a HTML nem tudja megjavítani**; a megfelelő egykulcsos szerververziónak is futnia kell.
 - A HTML5 UI verziója: `v1.7.4-rc2-single-key-ui3`. Ha frissítés után a képernyőn még `ui1` szerepel, a böngésző régi `index.html` fájlt vagy másik HTML-könyvtárat szolgál ki. Frissíts Ctrl+F5-tel, és ellenőrizd a webkiszolgáló gyökérkönyvtárát.
 - A csomag **nem módosítja az API-t, az OmegaAI-t, az SQLite-adatbázisokat vagy a kulcsokat**.
+
+## W01 – Naptárnézet
+A Naptár menüpont havi/heti nézetet, időszakváltást, mai napot, frissítést és a saját megbeszélések részleteinek megnyitását biztosítja.
+A hitelesített GET /api/meetings listából és GET /api/meetings/{id} részletekből dolgozik (legfeljebb 5 párhuzamos kérés).
+A kezdés az OmegaAI started_at mezője, nem a feldolgozás létrehozási dátuma. Az offset nélküli régi adatok a böngésző helyi időzónájában értelmeződnek. Hibás/hiányzó dátum külön listában szerepel; a jelenlegi API 200 rekordos korlátját a felület jelzi.
+Nincs új adatbázistábla vagy AI-feldolgozó módosítás.
+
+### Tesztelés
+A projektkönyvtárból Node.js 22+ alatt: `TZ=Europe/Budapest node --test tests/calendar.test.cjs` (PowerShell: `$env:TZ='Europe/Budapest'; node --test tests/calendar.test.cjs`).
+Az automatizált teszt szimulált API-válaszokat használ. Valódi API-val legalább 6 dátumú megbeszélést, hónapváltást és két külön tesztfiók elkülönítését kell dokumentálni. Az élő integráció és a vizuális ellenőrzés nem helyettesíthető egységtesztekkel.
+Módosított: index.html, css/site.css, js/app.js; új: js/calendar.js, tests/calendar.test.cjs.
