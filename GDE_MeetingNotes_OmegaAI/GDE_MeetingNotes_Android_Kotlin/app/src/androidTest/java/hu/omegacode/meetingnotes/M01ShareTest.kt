@@ -107,6 +107,7 @@ class M01ShareTest {
             }
         }
         server.start()
+        val baseUrl = server.url("/").toString().trimEnd('/')
         try {
             repeat(3){cycle->
                 ActivityScenario.launch<MainActivity>(share(uri,"audio/mpeg")).use { scenario->
@@ -114,7 +115,7 @@ class M01ShareTest {
                     // Login can happen while metadata is being checked; the share must survive it.
                     scenario.onActivity { a->
                         val fields=all(a.window.decorView).filterIsInstance<EditText>().filter{it.isShown}
-                        fields[0].setText(server.url("/").toString().trimEnd('/'))
+                        fields[0].setText(baseUrl)
                         fields[1].setText("student@example.test");fields[2].setText("dummy-pass")
                     }
                     click(scenario,"Belépés")
