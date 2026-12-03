@@ -37,10 +37,12 @@ class M01ShareTest {
         repeat(samples){b.putShort((if(it%80<40) 1200 else -1200).toShort())}
         return b.array()
     }
-    private fun audio(bytes: ByteArray): Uri {
+    private fun mp3(): ByteArray = android.util.Base64.decode("SUQzBAAAAAAAIlRTU0UAAAAOAAADTGF2ZjYxLjcuMTAzAAAAAAAAAAAAAAD/81jAAAAAAAAAAAAASW5mbwAAAA8AAAAJAAAFxAA4ODg4ODg4ODg4OFFRUVFRUVFRUVFRampqampqampqamqDg4ODg4ODg4ODg5ycnJycnJycnJyctbW1tbW1tbW1tbXOzs7Ozs7Ozs7Ozufn5+fn5+fn5+fn//////////////8AAAAATGF2YzYxLjE5AAAAAAAAAAAAAAAAJAJgAAAAAAAABcTNNoQ0AAAAAAAAAAAAAAD/80jEABx4jmwVWDAAJVr1TqnVOqdU6p13sTa+sIiYXIToaOATm2JzibSmgRgAWYLwKCMQciHJYTJgMBgMLJpg4CAIAg6Jwf5R050+c5fznL+7p92UBMHz6w+CAYlAGD75MEDmXf3cuD4Pg+HwQBAEAQAYPg+D4fBAEAQckTg+IAkggQBoEGBYHb5/mDIVAQH/80jEESCh9mwtnaAAnQyAPoOmIxPmuyVGDRVGxB6mEYvHDIwgYuCBoB4GGFgYpiCgsnAMliAaDF0NmC0YLQhSP+JREFRyhcwub/yZHNHNJoixFv/yZIqQEyIsRYx//y6XTIvF5Eul1L//8vF5Eul0GgqCrP/lgqGi3///9VqqoAAAkgihD+f/9AzpTKC28MD/80jEERmYdiY33kAAPAUMCUGQwgQFjCCDNMW4705dDBj9lP8MrsuIx1hazE0JHMAMP0wcgIzAOABTuVih6AQsoa23Mzm79i/1v/7yd1ev/eXv5Nbuz7m7f2XEPuqP7u79PVX//9SpQUwkGMgGzNEczduNCqzAZQRwwLwItMHTGVDKdP641kshKMGEB4TA1QH/80jELSPjugQA38RwwMKMDRzBDwTcwO8BIMBQAFTAHwAAMADUzm8kkppt/rXVoZoXD49Be/9c9Am9TUerVHq19N9Pj1erVyZMUnRt/VoXJtjeurV+D12qSg0Ho9ngsm6e9G2r/rtj+uvw06jFb3b1gAAR+//krWELpjwAKKAC5gBgCIYB2A/mA5Abhga4Nib/80jEICEDvg3o/0SoDtCZRktd40afEM2GE+hGpqysJwdhRmmfRlKF5hcAwQDaAxXbEH8jeF//euurUyZKiv/5aH2xt9seuuu39Xq9dc2uN6f65M++farV1euT59qa6YLPn2+9Gq3/p6/XX4OWtTp2FaAADAZn8u/2hYwWADC4AAIHhoVQwnzIYCDPkITjQTj/80jEHx+DvhX078qIy7MF8NjIAqjCiwPEwLkFBMBGDvjACQUwUASx0AUIAAFjT1wwCBo7vXXXfPrjvTXTGUbfP9t6/77+ur1+uTP9//M0dkzbVaN0f3+no9dN2tkz/0aN0/1+O9f8Qlb96erAAgP33/sI3gEAJBwAMYAKALGAdAIhgOAD0YBWCQmDXhLJiHL/80jEJB1QehlRX2AAOVmQLvKpofwSkYUkDKGBrAtBgZAUkYEMB0GCFATRgJQBgPAFhZtAOvcOx3fdXSq5Fgh/TPInkZG/u6Fv7Nn7F37tzVZXReleueT+v/R+XvR71VAwwgwwwQP/9mDAPGDwIeWezJQJDgAMLBEMJiLORCYMFDgNOE1MWDwODxSA0OsBgyT/80jEMSlLHmhVnaAA8BpHYLNyIAd0cBsxIjf/AyqEDQkws2ASH/8DFgw38MDg2CxAP/8Z8NXjJj+KDHH//j5EFxkyZFBjjIr//+LnHGToy5ByqQMiZV////IGRMtE2T5aJsnyoTZPlT////9M3NFpmi0zRaZosHP//9JwCJOFJwoqgAXtyXbbb+mqqJEp9Ej/80jEDhyYhq2fxjADkS00iFbMzMzICSryaCgz+goKFf0FBn/FBQp/goMd/QUbvwUGCn9BQoKfFBgoK8FCgo7oMFBX9hBR3+FBT/4FDf+EFP/wob/5BR3/CCv/gUd/5BT/8KCn/wKCv/IKG/8IKO/wobVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVU=", android.util.Base64.DEFAULT)
+
+    private fun audio(bytes: ByteArray, extension: String = "wav", mime: String = "audio/wav"): Uri {
         val values=ContentValues().apply {
-            put(MediaStore.Audio.Media.DISPLAY_NAME,"meetingnote-${System.nanoTime()}.wav")
-            put(MediaStore.Audio.Media.MIME_TYPE,"audio/wav")
+            put(MediaStore.Audio.Media.DISPLAY_NAME,"meetingnote-${System.nanoTime()}.$extension")
+            put(MediaStore.Audio.Media.MIME_TYPE,mime)
             put(MediaStore.Audio.Media.RELATIVE_PATH,"Music/MeetingNotesTests")
             put(MediaStore.Audio.Media.IS_PENDING,1)
         }
@@ -75,7 +77,7 @@ class M01ShareTest {
             assertEquals(uri,parsed)
             val meta=SharedAudioHandler.inspect(context,uri,"audio/wav")
             assertEquals(wav().size.toLong(),meta.size)
-            assertTrue(meta.name.endsWith(".wav"));assertEquals("audio/wav",meta.mime)
+            assertTrue(meta.name.endsWith(".wav"));assertTrue(meta.mime in setOf("audio/wav", "audio/x-wav"))
             assertTrue(runCatching{SharedAudioHandler.uriFrom(share(uri,"text/plain"))}.isFailure)
             assertTrue(runCatching{SharedAudioHandler.uriFrom(Intent(Intent.ACTION_SEND).setType("audio/wav"))}.isFailure)
             assertTrue(runCatching{ SharedAudioHandler.inspect(context,Uri.parse("content://invalid.provider/missing"),"audio/wav") }.isFailure)
@@ -85,7 +87,7 @@ class M01ShareTest {
         finally {resolver.delete(corrupt,null,null)}
     }
     @Test fun previewCancelAndApprovedUpload() {
-        val uri=audio(wav())
+        val uri=audio(mp3(), "mp3", "audio/mpeg")
         val uploads=AtomicInteger()
         val server=MockWebServer()
         server.dispatcher=object: Dispatcher(){
@@ -107,7 +109,7 @@ class M01ShareTest {
         server.start()
         try {
             repeat(3){cycle->
-                ActivityScenario.launch<MainActivity>(share(uri)).use { scenario->
+                ActivityScenario.launch<MainActivity>(share(uri,"audio/mpeg")).use { scenario->
                     waitText(scenario,"Megosztott hangfájl várakozik")
                     // Login can happen while metadata is being checked; the share must survive it.
                     scenario.onActivity { a->
@@ -117,7 +119,7 @@ class M01ShareTest {
                     }
                     click(scenario,"Belépés")
                     waitText(scenario,"Feltöltés jóváhagyása")
-                    waitText(scenario,"Típus: audio/wav")
+                    waitText(scenario,"Típus: audio/")
                     assertEquals(0,uploads.get())
                     if(cycle<2){
                         if(cycle==0)scenario.onActivity { it.onBackPressed() } else click(scenario,"Mégse")

@@ -400,8 +400,8 @@ class MainActivity : Activity() {
     private fun receiveShare(intent: Intent?) {
         if (intent?.action != Intent.ACTION_SEND && intent?.action != Intent.ACTION_SEND_MULTIPLE) return
         if (uploadingShared) { toast("Már folyamatban van egy feltöltés."); return }
-        // Do not re-consume this external intent after rotation or process recreation.
-        setIntent(Intent(this, MainActivity::class.java))
+        // Preserve the launch intent identity for Android lifecycle observers.
+        // onCreate restores only the saved pending URI on recreation, never replays an upload.
         try {
             val incoming = requireNotNull(intent)
             val uri = SharedAudioHandler.uriFrom(incoming)
