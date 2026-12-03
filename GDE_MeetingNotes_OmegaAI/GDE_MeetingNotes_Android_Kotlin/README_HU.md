@@ -75,3 +75,15 @@ Az API-k meghatározása: a feltöltött `GDE_MeetingNotes_OmegaAI_EGYKULCS_FORR
 ## 8. Ellenőrzési státusz
 
 Ellenőrizve: Kotlin/JVM szervercím-logika 6 tesztje, Kotlin források nyelvi/type-checkje lokális Android API-stubokkal, Gradle/Manifest/projektfájlok statikus ellenőrzése. **Nem ellenőrzött:** valódi Android SDK-fordítás, APK létrehozás, emulátor- vagy telefonos futtatás, végponttól végpontig élő szerverteszt. Ezeket sikeres APK-build és telepítés után kell igazolni.
+
+## M01 – Hangfájl fogadása Android Megosztás menüből
+A fájlkezelőben egy MP3/M4A/WAV hangfájl Megosztás menüjéből válaszd a GDE MeetingNotes alkalmazást. A kliens a content URI-t és szolgáltatói metaadatokat használja; nem kér teljes tárhely-hozzáférést. Bejelentkezés szükséges, utána a fájlnév, méret és MIME előnézete látható. A felhasználó szerkesztheti a címet és a kezdési időt, majd külön jóváhagyhatja vagy megszakíthatja a meglévő streamelt feltöltést. Az Android médiaparsere ellenőrzi a hangsávot; a jelenlegi szerver 100 MiB-os korlátját nem szabad túllépni.
+A megosztás indításkor és futó Activity esetén is fogadható; újrainduló Activity esetén az URI jogosultsága újraellenőrzött, lejárt jogosultságnál új megosztás szükséges. Feltöltés újralétrehozáskor nem ismétlődik automatikusan. A hálózati hiba után ellenőrizd a szerveres listát, mielőtt újból jóváhagyod.
+Módosított: AndroidManifest.xml, MainActivity.kt; új: SharedAudioHandler.kt és a repository gyökérszintű Android build workflow-ja.
+
+### Kötelező manuális teszt
+1. Fájlkezelőben kis MP3 vagy M4A megosztása: előnézet, jóváhagyás, 202/azonosító.
+2. Nem hangfájl: a Megosztás menü nem ajánlja fel az appot; explicit hibás intent esetén elutasítás, nulla feltöltés.
+3. Mégse vagy vissza: nem indul POST, az alkalmazás stabil marad.
+További vizsgálatok: futó és leállított app, belépés előtti megosztás, képernyőforgatás, elveszett URI-hozzáférés, hibás/üres állomány, hálózati hiba, dupla kattintás.
+A valódi eszközös/emulátoros teszt és a build eredménye külön igazolandó. A gyökér .github/workflows/android-apk.yml az Android projekt megfelelő alkönyvtárában futtatja a Gradle buildet.
